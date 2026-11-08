@@ -15,7 +15,7 @@ services:
       - ./config:/etc/crowdsec
       - ./data:/var/lib/crowdsec/data
       - /var/log:/var/log:ro
-      - /root/Gnode/infrastructure/network/data/logs:/tmp/npm_logs:ro
+      - /root/Gnode/.data/npm/data/logs:/tmp/npm_logs:ro
       - ./data/GeoLite2-ASN.mmdb:/var/lib/crowdsec/data/GeoLite2-ASN.mmdb:ro
       - ./data/GeoLite2-City.mmdb:/var/lib/crowdsec/data/GeoLite2-City.mmdb:ro
     networks:
