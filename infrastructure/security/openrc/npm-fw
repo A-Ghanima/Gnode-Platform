@@ -1,0 +1,32 @@
+#!/sbin/openrc-run
+description="Restrict NPM admin port 81 to LAN and Tailscale (DOCKER-USER)"
+
+depend() {
+need docker
+}
+
+_remove() {
+for r in \
+  "-s 192.168.1.0/24 -j RETURN" \
+  "-s 100.64.0.0/10 -j RETURN" \
+  "-j DROP"; do
+while iptables -C DOCKER-USER -p tcp -d 10.5.0.10 --dport 81 $r 2>/dev/null; do
+iptables -D DOCKER-USER -p tcp -d 10.5.0.10 --dport 81 $r
+done
+done
+}
+
+start() {
+ebegin "Applying NPM port 81 restrictions"
+_remove
+iptables -I DOCKER-USER 1 -p tcp -d 10.5.0.10 --dport 81 -s 192.168.1.0/24 -j RETURN
+iptables -I DOCKER-USER 2 -p tcp -d 10.5.0.10 --dport 81 -s 100.64.0.0/10 -j RETURN
+iptables -I DOCKER-USER 3 -p tcp -d 10.5.0.10 --dport 81 -j DROP
+eend $?
+}
+
+stop() {
+ebegin "Removing NPM port 81 restrictions"
+_remove
+eend 0
+}

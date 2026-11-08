@@ -1,0 +1,43 @@
+#!/sbin/openrc-run
+description="Host INPUT allowlist (HOST-IN chain): SSH from LAN/Tailscale, Tailscale UDP, ICMP"
+
+depend() {
+need docker
+after tailscale
+}
+
+_unlink() {
+while iptables -C INPUT -j HOST-IN 2>/dev/null; do
+iptables -D INPUT -j HOST-IN
+done
+}
+
+_flush() {
+if iptables -L HOST-IN -n >/dev/null 2>&1; then
+iptables -F HOST-IN
+iptables -X HOST-IN
+fi
+}
+
+start() {
+ebegin "Applying HOST-IN firewall"
+_unlink
+_flush
+iptables -N HOST-IN &&
+iptables -A HOST-IN -i lo -j ACCEPT &&
+iptables -A HOST-IN -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT &&
+iptables -A HOST-IN -p icmp -j ACCEPT &&
+iptables -A HOST-IN -p tcp --dport 2844 -s 192.168.1.0/24 -j ACCEPT &&
+iptables -A HOST-IN -p tcp --dport 2844 -i tailscale0 -j ACCEPT &&
+iptables -A HOST-IN -p udp --dport 41641 -j ACCEPT &&
+iptables -A HOST-IN -j DROP &&
+iptables -A INPUT -j HOST-IN
+eend $?
+}
+
+stop() {
+ebegin "Removing HOST-IN firewall"
+_unlink
+_flush
+eend 0
+}
