@@ -1,0 +1,27 @@
+services:
+  xray:
+    image: ghcr.io/xtls/xray-core@sha256:9812e382e229e9ed63fd179bf1a4e3fe244c12ff3ae4fd8128745d79c87575ab
+    container_name: xray
+    restart: unless-stopped
+    command: ["run", "-c", "/etc/xray/config.json"]
+    ports:
+      - "100.122.121.104:8443:8443"
+    volumes:
+      - ./config.json:/etc/xray/config.json:ro
+    networks:
+      - xray-net
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  xray-net:
+    name: xray-net
