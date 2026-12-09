@@ -6,8 +6,8 @@ from app.services.docker_service import (
     stop_container,
     start_container,
 )
-from app.core.security import decode_token
-from jose import JWTError
+from app.core.config import settings
+from app.core.security import JWTError, decode_token
 
 router = APIRouter()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
@@ -16,7 +16,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
     try:
         payload = decode_token(token)
         username = payload.get("sub")
-        if username is None:
+        if username != settings.ADMIN_USERNAME:
             raise HTTPException(status_code=401, detail="Invalid token")
         return username
     except JWTError:
