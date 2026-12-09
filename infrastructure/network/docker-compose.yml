@@ -7,7 +7,9 @@ services:
       - "gnode.group=infrastructure"
     ports:
       - '80:80'
-      - '81:81'
+      # Admin UI: never on all interfaces. Set ADMIN_BIND_IP to your
+      # LAN or Tailscale IP in .env to reach it from your devices.
+      - '${ADMIN_BIND_IP:-127.0.0.1}:81:81'
       - '443:443'
     volumes:
       - ../../.data/npm/data:/data
