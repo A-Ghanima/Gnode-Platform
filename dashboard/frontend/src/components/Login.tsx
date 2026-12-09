@@ -17,7 +17,7 @@ export default function Login({ onLogin }: Props) {
       const res = await fetch('/api/v1/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: `username=${username}&password=${password}`
+        body: new URLSearchParams({ username, password })
       })
       if (!res.ok) {
         setError('Invalid username or password')
