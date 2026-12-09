@@ -5,7 +5,8 @@ RUN apk add --no-cache \
     postgresql-client \
     sqlite \
     gzip \
-    dcron
+    dcron \
+    age
 
 WORKDIR /app
 
