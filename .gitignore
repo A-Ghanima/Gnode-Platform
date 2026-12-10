@@ -35,3 +35,9 @@ tools/adguard_conf/
 tools/adguard_work/
 tools/adguard_conf/
 tools/adguard_work/
+
+backups/
+letsencrypt/
+*.bak
+*.bak-*
+*.tar.gz
