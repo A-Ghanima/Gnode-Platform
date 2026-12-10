@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck disable=SC2015,SC2272,SC2317 # self-extracting installer: base64 payload after __PAYLOAD__
 # Gnode Update Tracker - one-shot installer (self-extracting). POSIX sh, works on Alpine.
 # Usage:  sh install-update-tracker.sh
 # Optional env: GNODE_ROOT (default ~/Gnode), TELEGRAM_BOT_TOKEN, TELEGRAM_USER_ID, GITHUB_TOKEN, NO_START=1
