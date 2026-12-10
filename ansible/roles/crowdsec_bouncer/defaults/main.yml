@@ -1,0 +1,8 @@
+crowdsec_bouncer_src: "{{ gnode_platform }}/infrastructure/security/bouncers/npm"
+crowdsec_bouncer_dest: "{{ gnode_platform }}/.data/npm/data/nginx/custom"
+crowdsec_bouncer_container: proxy
+crowdsec_bouncer_container_dir: /data/nginx/custom/crowdsec
+crowdsec_bouncer_key_file: /root/.npm-bouncer.key
+crowdsec_bouncer_lapi_url: http://crowdsec:8080
+crowdsec_bouncer_dict_size: 16m
+crowdsec_bouncer_enforce: false

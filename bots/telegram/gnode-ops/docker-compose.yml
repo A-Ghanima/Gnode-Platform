@@ -1,0 +1,137 @@
+# Gnode Operations Bot.
+#
+# DEFAULT POSTURE (rc2): the bot does NOT get the Docker socket. It talks to a socket-proxy
+# (tecnativa/docker-socket-proxy, digest-pinned) over an internal-only network, and the proxy
+# is READ-ONLY by default (POST=0): list / inspect / logs / version work; start/stop/restart
+# and update execution are refused by the proxy until you opt in below. The proxy is the only
+# service that mounts the socket (read-only), and it is not published on any host port.
+#
+# Opt-in levels, weakest to strongest (set in .env, then `docker compose up -d`):
+#   1. Read-only (default): nothing to set. UPDATES_ENABLED should stay false.
+#   2. Container control: DOCKER_PROXY_POST=1 DOCKER_PROXY_ALLOW_START=1
+#      DOCKER_PROXY_ALLOW_STOP=1 DOCKER_PROXY_ALLOW_RESTARTS=1
+#      (start/stop/restart of existing containers only; still no create/exec/build.)
+#   3. Update execution (compose pull/up): needs container create/delete + image pull +
+#      network endpoints through the proxy, which is effectively host-root-equivalent, OR the
+#      raw socket. Either way treat it as root on the host: only enable with
+#      UPDATES_ENABLED=true after reading docs/SECURITY.md ("The Docker socket").
+#      Raw-socket override (explicit, not shipped as a file so it cannot be enabled by
+#      accident): create docker-compose.raw.yml with
+#        services:
+#          gnode-ops:
+#            environment: {DOCKER_HOST: "unix:///var/run/docker.sock"}
+#            group_add: ["${DOCKER_GID:?set DOCKER_GID in .env}"]
+#            volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+#      and run: docker compose -f docker-compose.yml -f docker-compose.raw.yml up -d
+#
+# Volumes: /data and /backups are NAMED volumes, initialised from the image directories owned
+# by uid 10001, so first `up` is writable with no mkdir/chown. To use host directories instead
+# (e.g. backups on another disk), replace gnode-backups with a bind mount AND chown it first:
+#   mkdir -p ./backups && sudo chown 10001:10001 ./backups
+# Existing rc1 bind-mount data (./data, ./backups) is NOT migrated automatically: copy it into
+# the named volumes (or keep bind mounts with the chown above) before switching.
+services:
+  gnode-ops:
+    build: .
+    image: gnode/gnode-ops:0.1.0-rc6
+    container_name: gnode-ops
+    restart: unless-stopped
+    depends_on:
+      - socket-proxy
+    env_file: .env
+    environment:
+      TZ: ${TZ:-Africa/Cairo}
+      SELF_CONTAINER_NAME: gnode-ops
+      # Overrides any DOCKER_HOST in .env: the bot only ever talks to the proxy by default.
+      DOCKER_HOST: tcp://socket-proxy:2375
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.75
+    pids_limit: 128
+    networks:
+      - default
+      - docker-api
+    volumes:
+      # Compose labels contain host paths and the update engine edits compose files in place:
+      # mount the projects at the SAME path. Append :ro if updates stay disabled.
+      - ${GNODE_ROOT:-/opt/gnode}:${GNODE_ROOT:-/opt/gnode}:rw
+      - gnode-data:/data
+      - gnode-backups:/backups
+      - ./config:/app/config:ro
+      # Laptop-as-server: host battery/AC state for charger-disconnect alerts (read-only).
+      - /sys:/host-sys:ro  # whole sysfs: power_supply entries are symlinks into /sys/devices
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(0 if time.time()-os.path.getmtime('/data/heartbeat')<120 else 1)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}
+
+  socket-proxy:
+    # Digest-pinned (resolved from Docker Hub 2026-12-09). Bump tag+digest together, deliberately.
+    image: tecnativa/docker-socket-proxy:v0.5.0@sha256:1f5038b54f06c3e18422902cf00ba21803d1c97805aae032e5e6673d532d3459
+    container_name: gnode-socket-proxy
+    restart: unless-stopped
+    environment:
+      # Read-only surface the bot needs for view/logs/inspect/version. Everything else off.
+      CONTAINERS: 1
+      INFO: 1
+      VERSION: 1
+      PING: 1
+      EVENTS: 0
+      # Mutations: off unless opted in via .env (see header). POST gates all writes;
+      # ALLOW_* additionally gate start/stop/restart. EXEC/BUILD/etc. stay off always:
+      # note the bot's inventory exec health-checks therefore need the raw-socket override.
+      POST: ${DOCKER_PROXY_POST:-0}
+      ALLOW_START: ${DOCKER_PROXY_ALLOW_START:-0}
+      ALLOW_STOP: ${DOCKER_PROXY_ALLOW_STOP:-0}
+      ALLOW_RESTARTS: ${DOCKER_PROXY_ALLOW_RESTARTS:-0}
+      EXEC: 0
+      BUILD: 0
+      COMMIT: 0
+      CONFIGS: 0
+      DISTRIBUTION: 0
+      IMAGES: ${DOCKER_PROXY_IMAGES:-0}
+      NETWORKS: ${DOCKER_PROXY_NETWORKS:-0}
+      NODES: 0
+      PLUGINS: 0
+      SECRETS: 0
+      SERVICES: 0
+      SESSION: 0
+      SWARM: 0
+      SYSTEM: 0
+      TASKS: 0
+      VOLUMES: ${DOCKER_PROXY_VOLUMES:-0}
+      AUTH: 0
+      LOG_LEVEL: warning
+    group_add:
+      - "${DOCKER_GID:?set DOCKER_GID in .env (stat -c %g /var/run/docker.sock)}"
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    cpus: 0.25
+    pids_limit: 64
+    networks:
+      - docker-api
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}
+
+volumes:
+  gnode-data:
+  gnode-backups:
+
+networks:
+  docker-api:
+    internal: true

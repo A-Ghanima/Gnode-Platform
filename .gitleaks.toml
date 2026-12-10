@@ -1,0 +1,13 @@
+title = "gnode"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "fake credentials in gnode-ops tests"
+paths = [
+  '''bots/telegram/gnode-ops/tests/test_docker_client\.py''',
+  '''bots/telegram/gnode-ops/tests/test_update_engine\.py''',
+  '''bots/telegram/gnode-ops/tests/test_docker_manager\.py''',
+  '''bots/telegram/gnode-ops/tests/test_legacy_import\.py''',
+]

@@ -1,0 +1,23 @@
+.env
+*.env
+!.env.example
+data/
+backups/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.bak
+*.bak.*
+secrets/
+# real operator config (hosts, paths, container names) -- only the examples are tracked
+config/*.json
+!config/*.example.json
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+*.log
+.venv/
+docker-compose.raw.yml

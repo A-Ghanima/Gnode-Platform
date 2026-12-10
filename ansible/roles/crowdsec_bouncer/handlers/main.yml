@@ -1,0 +1,2 @@
+- name: reload npm
+  ansible.builtin.command: "docker exec {{ crowdsec_bouncer_container }} nginx -s reload"

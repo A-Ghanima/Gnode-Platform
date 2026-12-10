@@ -1,0 +1,4 @@
+- hosts: homelab
+  roles:
+    - role: crowdsec_bouncer
+      tags: [crowdsec_bouncer]

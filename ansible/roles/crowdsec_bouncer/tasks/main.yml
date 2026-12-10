@@ -1,0 +1,77 @@
+- name: Create runtime directory
+  ansible.builtin.file:
+    path: "{{ crowdsec_bouncer_dest }}/crowdsec"
+    state: directory
+    mode: "0755"
+
+- name: Read bouncer key
+  ansible.builtin.slurp:
+    src: "{{ crowdsec_bouncer_key_file }}"
+  register: _cs_key
+  no_log: true
+
+- name: Deploy patched Lua library
+  ansible.builtin.copy:
+    src: "{{ crowdsec_bouncer_src }}/lua/"
+    dest: "{{ crowdsec_bouncer_dest }}/crowdsec/lib/"
+    remote_src: true
+    mode: preserve
+
+- name: Deploy ban/captcha templates
+  ansible.builtin.copy:
+    src: "{{ crowdsec_bouncer_src }}/templates/"
+    dest: "{{ crowdsec_bouncer_dest }}/crowdsec/templates/"
+    remote_src: true
+    mode: preserve
+
+- name: Deploy bouncer.conf (contains the key)
+  ansible.builtin.template:
+    src: bouncer.conf.j2
+    dest: "{{ crowdsec_bouncer_dest }}/crowdsec/bouncer.conf"
+    mode: "0600"
+  no_log: true
+
+- name: Deploy http.conf
+  ansible.builtin.template:
+    src: http.conf.j2
+    dest: "{{ crowdsec_bouncer_dest }}/crowdsec/http.conf"
+    mode: "0644"
+
+- name: Activate and validate
+  block:
+    - name: server_proxy.conf
+      ansible.builtin.template:
+        src: server_proxy.conf.j2
+        dest: "{{ crowdsec_bouncer_dest }}/server_proxy.conf"
+        mode: "0644"
+        backup: true
+      register: _cs_sp
+      notify: reload npm
+
+    - name: Include bouncer in http_top.conf
+      ansible.builtin.lineinfile:
+        path: "{{ crowdsec_bouncer_dest }}/http_top.conf"
+        line: "include {{ crowdsec_bouncer_container_dir }}/http.conf;"
+        backup: true
+      register: _cs_inc
+      notify: reload npm
+
+    - name: nginx -t
+      ansible.builtin.command: "docker exec {{ crowdsec_bouncer_container }} nginx -t"
+      changed_when: false
+  rescue:
+    - name: Restore http_top.conf
+      ansible.builtin.copy:
+        src: "{{ _cs_inc.backup }}"
+        dest: "{{ crowdsec_bouncer_dest }}/http_top.conf"
+        remote_src: true
+      when: _cs_inc is defined and _cs_inc.backup is defined
+    - name: Restore server_proxy.conf
+      ansible.builtin.copy:
+        src: "{{ _cs_sp.backup }}"
+        dest: "{{ crowdsec_bouncer_dest }}/server_proxy.conf"
+        remote_src: true
+      when: _cs_sp is defined and _cs_sp.backup is defined
+    - name: Abort
+      ansible.builtin.fail:
+        msg: "nginx -t failed; previous files restored, NPM not reloaded"

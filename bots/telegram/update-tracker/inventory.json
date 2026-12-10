@@ -1,0 +1,449 @@
+{
+ "services": [
+  {
+   "id": "npm",
+   "name": "Nginx Proxy Manager",
+   "image": "jc21/nginx-proxy-manager",
+   "github": "NginxProxyManager/nginx-proxy-manager",
+   "category": "core",
+   "critical": true,
+   "stateful": true,
+   "tag_regex": "^v?\\d+\\.\\d+\\.\\d+$",
+   "backup": {
+    "cp": [
+     "/data",
+     "/etc/letsencrypt"
+    ]
+   },
+   "verify": {
+    "type": "http",
+    "port": 81,
+    "path": "/"
+   }
+  },
+  {
+   "id": "crowdsec",
+   "name": "CrowdSec",
+   "image": "crowdsecurity/crowdsec",
+   "github": "crowdsecurity/crowdsec",
+   "category": "core",
+   "critical": true,
+   "stateful": true,
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "backup": {
+    "cp": [
+     "/etc/crowdsec",
+     "/var/lib/crowdsec/data"
+    ]
+   },
+   "verify": {
+    "type": "exec",
+    "cmd": [
+     "cscli",
+     "lapi",
+     "status"
+    ]
+   }
+  },
+  {
+   "id": "cf-ddns",
+   "name": "Cloudflare DDNS",
+   "image": "favonia/cloudflare-ddns",
+   "github": "favonia/cloudflare-ddns",
+   "category": "core",
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$"
+  },
+  {
+   "id": "vaultwarden",
+   "name": "Vaultwarden",
+   "image": "vaultwarden/server",
+   "github": "dani-garcia/vaultwarden",
+   "category": "core",
+   "critical": true,
+   "stateful": true,
+   "tag_regex": "^\\d+\\.\\d+\\.\\d+$",
+   "backup": {
+    "pre_exec": [
+     [
+      "/vaultwarden",
+      "backup"
+     ]
+    ],
+    "cp": [
+     "/data"
+    ]
+   },
+   "verify": {
+    "type": "http",
+    "port": 80,
+    "path": "/alive"
+   }
+  },
+  {
+   "id": "nextcloud",
+   "name": "Nextcloud",
+   "image": "nextcloud",
+   "github": "nextcloud/server",
+   "category": "core",
+   "critical": true,
+   "stateful": true,
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "max_major_step": 1,
+   "backup": {
+    "cp": [
+     "/var/www/html/config"
+    ]
+   },
+   "verify": {
+    "type": "http",
+    "port": 80,
+    "path": "/status.php"
+   },
+   "verify_by_service": {
+    "nextcloud": {
+     "type": "http",
+     "port": 80,
+     "path": "/status.php"
+    },
+    "nextcloud-cron": {
+     "type": "exec",
+     "cmd": ["php", "-f", "/var/www/html/cron.php"]
+    }
+   },
+   "version_probe": {
+    "cmd": [
+     "php",
+     "occ",
+     "status",
+     "--output=json"
+    ],
+    "user": "www-data",
+    "regex": "\"versionstring\":\\s*\"([\\d.]+)\""
+   },
+   "notes": "Nextcloud only supports upgrading one major version at a time; take a database backup first."
+  },
+  {
+   "id": "immich-server",
+   "name": "Immich Server",
+   "image": "ghcr.io/immich-app/immich-server",
+   "github": "immich-app/immich",
+   "category": "core",
+   "group": "immich",
+   "group_name": "Immich",
+   "stateful": true,
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "verify": {
+    "type": "http",
+    "port": 2283,
+    "path": "/api/server/ping"
+   },
+   "notes": "Immich releases can contain breaking changes; read the release notes."
+  },
+  {
+   "id": "immich-ml",
+   "name": "Immich Machine Learning",
+   "image": "ghcr.io/immich-app/immich-machine-learning",
+   "github": "immich-app/immich",
+   "category": "core",
+   "group": "immich",
+   "group_name": "Immich",
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "verify": {
+    "type": "http",
+    "port": 3003,
+    "path": "/ping"
+   }
+  },
+  {
+   "id": "redis",
+   "name": "Redis",
+   "image": "redis",
+   "github": "redis/redis",
+   "category": "core",
+   "critical": true,
+   "tag_regex": "^\\d+\\.\\d+\\.\\d+$",
+   "version_probe": {
+    "cmd": [
+     "redis-server",
+     "--version"
+    ],
+    "regex": "v=(\\d+\\.\\d+\\.\\d+)"
+   }
+  },
+  {
+   "id": "mariadb",
+   "name": "MariaDB",
+   "image": "mariadb",
+   "github": "MariaDB/server",
+   "category": "core",
+   "critical": true,
+   "stateful": true,
+   "github_mode": "tags",
+   "max_pages": 10,
+   "tag_regex": "^mariadb-\\d+\\.\\d+\\.\\d+$",
+   "registry_tags": {
+    "regex": "^\\d+\\.\\d+\\.\\d+$",
+    "same_major": true
+   },
+   "backup": {
+    "dump": "mariadb"
+   },
+   "version_probe": {
+    "cmd": [
+     "mariadbd",
+     "--version"
+    ],
+    "regex": "Ver (\\d+\\.\\d+\\.\\d+)"
+   },
+   "notes": "Only same-major updates are offered; major MariaDB upgrades need manual review."
+  },
+  {
+   "id": "immich-pg",
+   "name": "Immich PostgreSQL",
+   "image": "ghcr.io/immich-app/postgres",
+   "github": null,
+   "category": "core",
+   "critical": true,
+   "stateful": true,
+   "registry_tags": {
+    "regex": "^\\d+-vectorchord[\\d.]+-pgvectors[\\d.]+$",
+    "same_major": true
+   },
+   "backup": {
+    "dump": "postgres"
+   },
+   "notes": "Database image: extension (vectorchord) upgrades can be one-way. Check Immich release notes first."
+  },
+  {
+   "id": "socket-proxy",
+   "name": "Socket Proxy",
+   "image": "wollomatic/socket-proxy",
+   "github": "wollomatic/socket-proxy",
+   "category": "core",
+   "critical": true,
+   "tag_regex": "^v?\\d+\\.\\d+\\.\\d+$"
+  },
+  {
+   "id": "grafana",
+   "name": "Grafana",
+   "image": "grafana/grafana",
+   "github": "grafana/grafana",
+   "category": "monitoring",
+   "stateful": true,
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "backup": {
+    "cp": [
+     "/var/lib/grafana"
+    ]
+   },
+   "verify": {
+    "type": "http",
+    "port": 3000,
+    "path": "/api/health"
+   }
+  },
+  {
+   "id": "prometheus",
+   "name": "Prometheus",
+   "image": "prom/prometheus",
+   "github": "prometheus/prometheus",
+   "category": "monitoring",
+   "stateful": true,
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "verify": {
+    "type": "http",
+    "port": 9090,
+    "path": "/-/ready"
+   },
+   "version_probe": {
+    "cmd": [
+     "prometheus",
+     "--version"
+    ],
+    "regex": "version (\\d+\\.\\d+\\.\\d+)"
+   }
+  },
+  {
+   "id": "alertmanager",
+   "name": "Alertmanager",
+   "image": "prom/alertmanager",
+   "github": "prometheus/alertmanager",
+   "category": "monitoring",
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "verify": {
+    "type": "http",
+    "port": 9093,
+    "path": "/-/ready"
+   }
+  },
+  {
+   "id": "loki",
+   "name": "Loki",
+   "image": "grafana/loki",
+   "github": "grafana/loki",
+   "category": "monitoring",
+   "group": "loki",
+   "group_name": "Grafana Loki stack",
+   "stateful": true,
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "verify": {
+    "type": "http",
+    "port": 3100,
+    "path": "/ready"
+   }
+  },
+  {
+   "id": "promtail",
+   "name": "Promtail",
+   "image": "grafana/promtail",
+   "github": "grafana/loki",
+   "category": "monitoring",
+   "group": "loki",
+   "group_name": "Grafana Loki stack",
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "notes": "Promtail is deprecated upstream; newer Loki releases may have no promtail image."
+  },
+  {
+   "id": "node-exporter",
+   "name": "Node Exporter",
+   "image": "prom/node-exporter",
+   "github": "prometheus/node_exporter",
+   "category": "monitoring",
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "verify": {
+    "type": "http",
+    "port": 9100,
+    "path": "/metrics"
+   }
+  },
+  {
+   "id": "cadvisor",
+   "name": "cAdvisor",
+   "image": "gcr.io/cadvisor/cadvisor",
+   "github": "google/cadvisor",
+   "category": "monitoring",
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "verify": {
+    "type": "http",
+    "port": 8080,
+    "path": "/healthz"
+   }
+  },
+  {
+   "id": "smartctl",
+   "name": "Smartctl Exporter",
+   "image": "prometheuscommunity/smartctl-exporter",
+   "github": "prometheus-community/smartctl_exporter",
+   "category": "monitoring",
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "verify": {
+    "type": "http",
+    "port": 9633,
+    "path": "/metrics"
+   }
+  },
+  {
+   "id": "blackbox",
+   "name": "Blackbox Exporter",
+   "image": "prom/blackbox-exporter",
+   "github": "prometheus/blackbox_exporter",
+   "category": "monitoring",
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "verify": {
+    "type": "http",
+    "port": 9115,
+    "path": "/-/healthy"
+   }
+  },
+  {
+   "id": "nginx-exporter",
+   "name": "Nginx Exporter",
+   "image": "nginx/nginx-prometheus-exporter",
+   "github": "nginx/nginx-prometheus-exporter",
+   "category": "monitoring",
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "verify": {
+    "type": "http",
+    "port": 9113,
+    "path": "/metrics"
+   }
+  },
+  {
+   "id": "mysqld-exporter",
+   "name": "MariaDB Exporter",
+   "image": "prom/mysqld-exporter",
+   "github": "prometheus/mysqld_exporter",
+   "category": "monitoring",
+   "tag_regex": "^v\\d+\\.\\d+\\.\\d+$",
+   "verify": {
+    "type": "http",
+    "port": 9104,
+    "path": "/metrics"
+   }
+  },
+  {
+   "id": "base-python",
+   "name": "python:3.12-alpine",
+   "image": "python:3.12-alpine",
+   "github": null,
+   "kind": "base_image",
+   "category": "base"
+  },
+  {
+   "id": "base-nginx",
+   "name": "nginx:alpine",
+   "image": "nginx:alpine",
+   "github": null,
+   "kind": "base_image",
+   "category": "base"
+  },
+  {
+   "id": "study-space",
+   "name": "study-space",
+   "image": null,
+   "github": null,
+   "kind": "custom",
+   "category": "custom",
+   "containers": [
+    "study-space"
+   ],
+   "update_policy": "never"
+  },
+  {
+   "id": "db-backup",
+   "name": "gnode-db-backup",
+   "image": null,
+   "github": null,
+   "kind": "custom",
+   "category": "custom",
+   "containers": [
+    "gnode-db-backup"
+   ],
+   "update_policy": "never"
+  },
+  {
+   "id": "dash-backend",
+   "name": "dashboard-backend",
+   "image": null,
+   "github": null,
+   "kind": "custom",
+   "category": "custom",
+   "containers": [
+    "dashboard-backend"
+   ],
+   "update_policy": "never"
+  },
+  {
+   "id": "dash-frontend",
+   "name": "dashboard-frontend",
+   "image": null,
+   "github": null,
+   "kind": "custom",
+   "category": "custom",
+   "containers": [
+    "dashboard-frontend"
+   ],
+   "update_policy": "never"
+  }
+ ]
+}

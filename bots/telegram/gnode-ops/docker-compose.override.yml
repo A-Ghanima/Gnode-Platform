@@ -1,0 +1,11 @@
+services:
+  gnode-ops:
+    environment:
+      DOCKER_HOST: tcp://gnode-socket-proxy:2375
+    networks:
+      - default
+      - docker-api
+      - main_net
+networks:
+  main_net:
+    external: true

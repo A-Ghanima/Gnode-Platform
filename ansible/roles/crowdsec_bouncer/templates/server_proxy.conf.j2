@@ -1,0 +1,29 @@
+real_ip_header CF-Connecting-IP;
+{% if crowdsec_bouncer_enforce %}
+access_by_lua_block {
+  local function in_cidr(ip, net, bits)
+    local a, b, c, d = tostring(ip):match("^(%d+)%.(%d+)%.(%d+)%.(%d+)$")
+    if not a then return false end
+    a, b, c, d = tonumber(a), tonumber(b), tonumber(c), tonumber(d)
+    if a > 255 or b > 255 or c > 255 or d > 255 then return false end
+    local n1, n2, n3, n4 = net:match("^(%d+)%.(%d+)%.(%d+)%.(%d+)$")
+    local x = ((a * 256 + b) * 256 + c) * 256 + d
+    local y = ((n1 * 256 + n2) * 256 + n3) * 256 + n4
+    local size = 2 ^ (32 - bits)
+    return math.floor(x / size) == math.floor(y / size)
+  end
+
+  local ip = ngx.var.remote_addr
+  if in_cidr(ip, "192.168.1.0", 24) or in_cidr(ip, "100.64.0.0", 10) then
+    return
+  end
+
+  local ok, err = pcall(function()
+    local cs = require "crowdsec"
+    cs.Allow(ip)
+  end)
+  if not ok then
+    ngx.log(ngx.ERR, "[Crowdsec] Allow failed, request passed through: " .. tostring(err))
+  end
+}
+{% endif %}

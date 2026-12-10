@@ -1,0 +1,61 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gnode-ops"
+# PEP 440 form of the displayed release version 0.1.0-rc6 (app.__version__).
+version = "0.1.0rc6"
+description = "Gnode Operations Bot: unified server, backup and update management over Telegram"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+# Keep in sync with requirements.txt (the Docker image installs from that file).
+dependencies = ["aiogram==3.34.0", "aiohttp==3.14.5"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 80
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF"]
+ignore = [
+    "S101",
+    "S603", "S607",            # every subprocess call uses fixed argv; tests/test_architecture.py forbids shell=True
+    "S608",                    # SQL f-strings only interpolate fixed fragments / '?' placeholders, never user values
+    "E501",                    # long lines tolerated (no formatter enforced)
+    "ASYNC109",                # explicit timeout parameters are intentional
+    "ASYNC221", "ASYNC230", "ASYNC240",    # single open()/stat() calls; bulk file I/O is done in threads
+    "RUF001", "RUF002", "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/test_audit_bot.py" = ["F811"]  # fixtures imported from test_bot shadow parameter names
+"tests/*" = ["S105", "S106", "S108", "S311", "B011", "E501", "RUF012", "RUF029", "ASYNC240", "B017", "RUF007"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["app"]
+plugins = []
+
+[[tool.mypy.overrides]]
+module = ["aiogram.*"]
+ignore_missing_imports = true

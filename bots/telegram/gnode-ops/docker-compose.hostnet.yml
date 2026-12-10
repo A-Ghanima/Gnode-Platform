@@ -1,0 +1,14 @@
+# OPTIONAL override: `docker compose -f docker-compose.yml -f docker-compose.hostnet.yml up -d`
+#
+# Why it exists: 15 of the 28 services in the legacy inventory are verified after an update with an HTTP check against the
+# container's own IP. On a normal bridge network those addresses (other Compose networks) are NOT reachable from this container,
+# so those verifications would fail and the update would be treated as failed. The legacy tracker solved this with host
+# networking. That removes network isolation for the bot, so it is an explicit opt-in, not the default.
+# Alternatives without host networking: attach this container to each target's network, or switch those services to
+# `verify: {"type": "health"}` / `{"type": "exec", ...}` in config/inventory.json.
+services:
+  gnode-ops:
+    network_mode: host
+# NOTE (rc2): with host networking the bot can also reach every host-local service, and the
+# socket-proxy internal network no longer isolates it. Only combine this with the read-only
+# proxy posture unless you have read docs/SECURITY.md.

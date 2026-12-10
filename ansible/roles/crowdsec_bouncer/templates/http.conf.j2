@@ -1,0 +1,18 @@
+lua_package_path "{{ crowdsec_bouncer_container_dir }}/lib/?.lua;/usr/local/share/lua/5.1/?.lua;;";
+lua_package_cpath "/usr/local/lib/lua/5.1/?.so;;";
+lua_shared_dict crowdsec_cache {{ crowdsec_bouncer_dict_size }};
+
+init_by_lua_block {
+  cs = require "crowdsec"
+  local ok, err = cs.init("{{ crowdsec_bouncer_container_dir }}/bouncer.conf", "gnode-npm-bouncer/1.0")
+  if ok == nil then
+    ngx.log(ngx.ERR, "[Crowdsec] init failed: " .. tostring(err))
+  else
+    ngx.log(ngx.ALERT, "[Crowdsec] init result: " .. tostring(ok))
+  end
+}
+
+init_worker_by_lua_block {
+  cs = require "crowdsec"
+  cs.SetupStream()
+}
