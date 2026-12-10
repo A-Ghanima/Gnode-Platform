@@ -1,6 +1,6 @@
 services:
   node-exporter:
-    image: prom/node-exporter:latest
+    image: prom/node-exporter:v1.13.1
     container_name: node-exporter
     restart: always
     labels:
@@ -18,7 +18,7 @@ services:
         ipv4_address: 10.5.0.80
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:latest
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
     container_name: cadvisor
     restart: always
     labels:
@@ -37,7 +37,7 @@ services:
         ipv4_address: 10.5.0.81
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.16.0
     container_name: prometheus
     restart: always
     labels:
@@ -56,7 +56,7 @@ services:
 
 
   loki:
-    image: grafana/loki:latest
+    image: grafana/loki:3.7.10
     container_name: loki
     restart: always
     labels:
@@ -70,7 +70,7 @@ services:
         ipv4_address: 10.5.0.83
 
   promtail:
-    image: grafana/promtail:latest
+    image: grafana/promtail:3.6.8
     container_name: promtail
     restart: always
     labels:
@@ -85,7 +85,7 @@ services:
         ipv4_address: 10.5.0.84
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.3.2
     container_name: grafana
     restart: always
     labels:
@@ -101,7 +101,7 @@ services:
         ipv4_address: 10.5.0.85
 
   alertmanager:
-    image: prom/alertmanager:latest
+    image: prom/alertmanager:v0.35.1
     container_name: alertmanager
     restart: always
     labels:
@@ -118,7 +118,7 @@ services:
         ipv4_address: 10.5.0.86
 
   blackbox:
-    image: prom/blackbox-exporter:latest
+    image: prom/blackbox-exporter:v0.29.1
     container_name: blackbox
     restart: always
     labels:
@@ -132,7 +132,7 @@ services:
         ipv4_address: 10.5.0.87
 
   smartctl-exporter:
-    image: prometheuscommunity/smartctl-exporter:latest
+    image: prometheuscommunity/smartctl-exporter:v0.15.0
     container_name: smartctl-exporter
     restart: always
     labels:
@@ -144,7 +144,7 @@ services:
         ipv4_address: 10.5.0.90
 
   mariadb-exporter:
-    image: prom/mysqld-exporter:latest
+    image: prom/mysqld-exporter:v0.21.0
     container_name: mariadb-exporter
     restart: always
     labels:
@@ -158,7 +158,7 @@ services:
         ipv4_address: 10.5.0.93
 
   nginx-exporter:
-    image: nginx/nginx-prometheus-exporter:latest
+    image: ghcr.io/nginx/nginx-prometheus-exporter:1.5.3
     container_name: nginx-exporter
     restart: always
     labels:

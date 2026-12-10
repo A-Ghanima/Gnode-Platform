@@ -23,8 +23,10 @@ monitoring/exporters/.my.cnf
 apps/immich/postgres/
 .oldcachenot/
 
-
-
+uuid.txt
+keys.txt
+shortid.txt
+config.json
 
 #Exceptions:
 !*.env.example
